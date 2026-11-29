@@ -207,8 +207,8 @@
     <h2>場所</h2>
     <div class="two">
       <div class="row" style="margin-top:0"><label for="fCity">市町村<span class="req">必須</span></label><input id="fCityQ" list="cityList" placeholder="ここに市町村名を入力（例：松本、安曇野）" autocomplete="off" style="margin-bottom:6px"><datalist id="cityList"></datalist><select id="fCity"></select></div>
-      <div class="row" style="margin-top:0"><label for="fAddr">住所（番地まで入れると正確）</label><input id="fAddr" placeholder="例）中央1-2-3（番地まで）"></div>
-      <div class="row" style="margin-top:0"><label for="fApt">アパート名・部屋番号</label><input id="fApt" placeholder="例）メゾン長野 101"></div>
+      <div class="row" style="margin-top:0"><label for="fAddr">住所（番地まで入れると正確）</label><input id="fAddr" placeholder="例）中央1-2-3"></div>
+<input id="fApt" type="hidden">
     </div>
     <div class="row"><div id="map"></div>
       <div class="legend" id="legend"></div>
@@ -333,7 +333,7 @@ function demoApi(body){
     for(let i=1;i<=33;i++){
       const date=D.day(i); const w=new Date(date).getDay();
       const todays=D.points.filter(p=>p.date===date&&!p.tentative);
-      const slots=[9,10,11,12,13,14,15,16].map(h=>{const u=todays.filter(p=>p.start===h).reduce((n,p)=>n+(p.staff2?2:1),0);const bk=!!D.blocks[date+'|'+h];const blockedBy=D.staff.map(x=>x.name).filter(n=>D.blocks[date+'|'+h+'|'+n]);const taken=[...new Set(blockedBy.concat(todays.filter(p=>p.start<h+3&&p.start+3>h).reduce((a,p)=>a.concat([p.staff,p.staff2]),[]).concat((D.cal[date]||[]).filter(x=>x.s<h+3&&x.e>h).map(x=>x.staff))).filter(Boolean))];return {start:h,label:`${h}:00〜${h+3}:00`,available:!bk&&u<2,free:bk?0:Math.max(0,2-u),blocked:bk,taken,blockedBy};});
+      const slots=[9,10,11,12,13,14,15,16].map(h=>{const u=todays.filter(p=>p.start===h).reduce((n,p)=>n+(p.staff2?2:1),0);const bk=!!D.blocks[date+'|'+h];const blockedBy=D.staff.map(x=>x.name).filter(n=>D.blocks[date+'|'+h+'|'+n]);const taken=[...new Set(blockedBy.concat(todays.filter(p=>p.start===h).reduce((a,p)=>a.concat([p.staff,p.staff2]),[]).concat((D.cal[date]||[]).filter(x=>Math.max(Math.floor(x.s),9)===h).map(x=>x.staff))).filter(Boolean))];return {start:h,label:`${h}:00〜${h+3}:00`,available:!bk&&u<2,free:bk?0:Math.max(0,2-u),blocked:bk,taken,blockedBy};});
       const near=center?todays.map(p=>({id:p.id,staff:p.staff,color:p.color,city:p.city,slot:p.slot,start:p.start,km:Math.round(demoDist(center,p)*10)/10})).sort((a,b)=>a.km-b.km):[];
       const minKm=near.length?near[0].km:null;
       const workers=['清水','白澤'], staffLeft={};

@@ -476,7 +476,7 @@ function spread(points){
 }
 // その日のその人の予定（予約一覧の予定＋カレンダーにだけ入っている予定）を時間順に
 function fmtH(x){const h=Math.floor(x),m=Math.round((x-h)*60);return h+':'+String(m).padStart(2,'0');}
-function calOnly(date){const ids=new Set(DATA.points.map(p=>p.evId).filter(Boolean));return ((DATA.cal||{})[date]||[]).filter(c=>!ids.has(c.id));}
+function calOnly(date){const k=x=>String(x||'').replace(/@google\.com$/,'');const ids=new Set(DATA.points.map(p=>k(p.evId)).filter(Boolean));return ((DATA.cal||{})[date]||[]).filter(c=>!ids.has(k(c.id)));}
 function staffDayPlan(date,name,curId){
   const a=DATA.points.filter(p=>p.date===date&&!p.tentative&&(p.staff===name||p.staff2===name)).map(p=>({s:p.start==null?0:p.start,label:p.slot,text:esc(p.city)+' '+esc(p.name)+' 様',cur:p.id===curId}));
   const b=calOnly(date).filter(c=>c.staff===name).map(c=>({s:c.s,label:fmtH(c.s)+'〜'+fmtH(c.e),text:'📅 '+esc(c.title),cal:true}));

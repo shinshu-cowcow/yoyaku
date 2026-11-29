@@ -156,6 +156,7 @@
   <div class="card">
     <h2>お客様</h2>
     <div class="row" style="margin-top:0"><label for="fRecv">電話を受けた人（受付者）<span class="req">必須</span></label><select id="fRecv"></select></div>
+    <div class="row"><label for="fMedia">媒体<span class="req">必須</span></label><select id="fMedia"><option value="">選んでください</option><option>h</option><option>hm</option><option>h@</option><option>カウ</option><option>カウm</option><option>カウ@</option><option value="__other">その他（記入）</option></select><input id="fMediaText" class="hidden" placeholder="媒体を記入" style="margin-top:6px"></div>
     <div class="two">
       <div class="row"><label for="fKana">お名前（カタカナ）<span class="req">必須</span></label><input id="fKana" placeholder="例）ヤマダ タロウ"></div>
       <div class="row"><label for="fName">お名前（漢字）</label><input id="fName" placeholder="例）山田 太郎"></div>
@@ -205,7 +206,8 @@
     <h2>場所</h2>
     <div class="two">
       <div class="row" style="margin-top:0"><label for="fCity">市町村<span class="req">必須</span></label><input id="fCityQ" list="cityList" placeholder="ここに市町村名を入力（例：松本、安曇野）" autocomplete="off" style="margin-bottom:6px"><datalist id="cityList"></datalist><select id="fCity"></select></div>
-      <div class="row" style="margin-top:0"><label for="fAddr">住所（番地まで入れると正確）</label><input id="fAddr" placeholder="例）中央1-2-3"></div>
+      <div class="row" style="margin-top:0"><label for="fAddr">住所（番地まで入れると正確）</label><input id="fAddr" placeholder="例）中央1-2-3（番地まで）"></div>
+      <div class="row" style="margin-top:0"><label for="fApt">アパート名・部屋番号</label><input id="fApt" placeholder="例）メゾン長野 101"></div>
     </div>
     <div class="row"><div id="map"></div>
       <div class="legend" id="legend"></div>
@@ -220,6 +222,10 @@
     <div class="cal" id="cal"></div>
     <div id="dayBox" class="hidden">
       <div class="row"><span class="lbl" id="dayTitle">時間枠</span><div class="slots" id="slots"></div></div>
+      <div class="two" style="margin-top:8px">
+        <div class="row" style="margin-top:0"><label for="fFixH">時間指定</label><select id="fFixH"><option value="">指定なし</option><option value="8">8時指定</option><option value="9">9時指定</option><option value="10">10時指定</option><option value="11">11時指定</option><option value="12">12時指定</option><option value="13">13時指定</option><option value="14">14時指定</option><option value="15">15時指定</option><option value="16">16時指定</option><option value="17">17時指定</option><option value="18">18時指定</option></select></div>
+        <div class="row" style="margin-top:0"><label for="fCall">行く前の📞</label><select id="fCall"><option value="">いらない</option><option value="1">📞 必要</option></select></div>
+      </div>
       <div class="blockbar"><button type="button" id="blockBtn">時間枠を×にする／戻す</button><span class="muted" id="blockNote"></span></div>
       <div class="warnbox hidden" id="maybeWarn"></div>
       <div class="dayinfo" id="dayInfo"></div>
@@ -350,7 +356,7 @@ function demoApi(body){
 }
 
 const S={pref:'電話で伝えた',purpose:[],cats:[],appl:{},due:'',pick:'',crew:'',house:'',elev:'',maiso:false,date:'',start:null,month:'',holdId:''};
-const FIELDS=['fOther','fName','fKana','fTel','fEmail','fItems','fState','fDueDate','fLarge','fBuilding','fRequest','fMemo','fAircon','fAddr','fCity','fFloor'];
+const FIELDS=['fMedia','fMediaText','fApt','fFixH','fCall','fOther','fName','fKana','fTel','fEmail','fItems','fState','fDueDate','fLarge','fBuilding','fRequest','fMemo','fAircon','fAddr','fCity','fFloor'];
 
 async function api(body){
   if(DEMO) return JSON.parse(JSON.stringify(demoApi(body)));
@@ -636,6 +642,9 @@ $('slots').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disable
   S.start=+b.dataset.s;drawDate();refresh();};
 $('blockBtn').onclick=()=>{S.blockMode=!S.blockMode;drawDate();};
 $('fRecv').onchange=()=>{store.set('cowcow_receiver',$('fRecv').value);refresh();};
+$('fMedia').onchange=()=>{$('fMediaText').classList.toggle('hidden',$('fMedia').value!=='__other');refresh();};
+['fFixH','fCall'].forEach(id=>$(id).onchange=refresh);
+['fMediaText','fApt'].forEach(id=>$(id).addEventListener('input',softRefresh));
 $('fStaff').onchange=()=>{$('fStaff').dataset.v=$('fStaff').value;refresh();};
 $('fStaff2').onchange=()=>{$('fStaff2').dataset.v=$('fStaff2').value;refresh();};
 
@@ -660,11 +669,12 @@ function buildPayload(){
   return {action:'staff_book',confirmMaybe:!!(slot&&!slot.available&&slot.maybe),date:S.date,start:S.start,slotLabel:slot?slot.label:'',staff:v('fStaff'),staff2:need2()?v('fStaff2'):'',name:v('fName')||toKata(v('fKana')),kana:toKata(v('fKana')),tel:v('fTel'),
     city:v('fCity'),region:Object.keys(AREAS).find(r=>AREAS[r].includes(v('fCity')))||'',address:v('fAddr'),building,
     requestType:requestType(),items:S.cats.concat(v('fOther')?[v('fOther')]:[]).join('、'),detail,condition:cond,large:v('fLarge'),request:v('fRequest'),
-    contactPref:S.pref==='メールで送る'?'メール':'電話',email:v('fEmail'),memo:v('fMemo'),receiver:v('fRecv'),holdId:S.holdId||''};
+    contactPref:S.pref==='メールで送る'?'メール':'電話',email:v('fEmail'),memo:v('fMemo'),receiver:v('fRecv'),holdId:S.holdId||'',
+    media:v('fMedia')==='__other'?v('fMediaText'):v('fMedia'),apt:v('fApt'),timeFix:v('fFixH'),callFirst:v('fCall')==='1'};
 }
 function refresh(){
   const p=buildPayload();
-  const miss=[]; if(!p.kana)miss.push('お名前（カタカナ）'); if(!p.tel)miss.push('電話番号'); if(!p.city)miss.push('市町村'); if(!p.date)miss.push('日付'); else if(p.start==null)miss.push('時間枠'); if(!p.staff)miss.push('担当者'); if(need2()&&!p.staff2)miss.push('2人目の担当者'); else if(p.staff2&&p.staff2===p.staff)miss.push('別の2人目の担当者'); if(p.contactPref==='メール'&&!p.email)miss.push('メール'); if(!p.receiver)miss.push('受付者');
+  const miss=[]; if(!p.kana)miss.push('お名前（カタカナ）'); if(!p.tel)miss.push('電話番号'); if(!p.city)miss.push('市町村'); if(!p.date)miss.push('日付'); else if(p.start==null)miss.push('時間枠'); if(!p.staff)miss.push('担当者'); if(need2()&&!p.staff2)miss.push('2人目の担当者'); else if(p.staff2&&p.staff2===p.staff)miss.push('別の2人目の担当者'); if(p.contactPref==='メール'&&!p.email)miss.push('メール'); if(!p.receiver)miss.push('受付者'); if(!p.media)miss.push('媒体');
   const parts=[p.city?esc(p.city+' '+p.address):'', p.date?fmtDate(p.date)+(p.slotLabel?' '+esc(p.slotLabel):''):'', p.staff?esc(p.staff)+(p.staff2?'・'+esc(p.staff2):''):'', p.name?esc(p.name)+' 様':'', p.items?esc(p.items):''].filter(Boolean);
   $('sum').innerHTML=(parts.join('｜')||'<span class="muted">どこから入れても大丈夫です</span>')+(miss.length?`<br><span class="miss">あと：${miss.join('・')}</span>`:'<br><span style="color:var(--ok);font-weight:700">登録できます</span>');
   $('submitBtn').disabled=!!miss.length;
@@ -686,6 +696,7 @@ $('submitBtn').onclick=async()=>{
 };
 function clearAll(){
   ['fName','fKana','fTel','fEmail','fItems','fOther','fState','fDueDate','fLarge','fBuilding','fRequest','fMemo','fAircon','fAddr'].forEach(id=>$(id).value='');
+  ['fMedia','fMediaText','fApt','fFixH','fCall'].forEach(id=>$(id).value=''); $('fMediaText').classList.add('hidden');
   $('fCityQ').value=''; $('fCityQ').dispatchEvent(new Event('input')); $('fCity').value=''; $('fFloor').value=''; $('fStaff').dataset.v=''; $('fStaff2').dataset.v='';
   Object.assign(S,{pref:'電話で伝えた',purpose:[],cats:[],appl:{},due:'',pick:'',crew:'',house:'',elev:'',maiso:false,date:'',start:null,holdId:''});
   $('resumeBar').classList.add('hidden');
@@ -723,6 +734,7 @@ function restore(snap,id,label){
   clearAll();
   if(snap&&snap.S) Object.assign(S,snap.S);
   if(snap&&snap.f) FIELDS.forEach(k=>{ if(snap.f[k]!==undefined) $(k).value=snap.f[k]; });
+  $('fMediaText').classList.toggle('hidden',$('fMedia').value!=='__other');
   S.holdId=id; $('fStaff').dataset.v=(snap&&snap.staff)||'';
   // ボタンの見た目を戻す
   [...$('fPref').children].forEach(x=>x.classList.toggle('on',x.textContent===S.pref)); $('fEmailRow').classList.toggle('hidden',S.pref!=='メールで送る');

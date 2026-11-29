@@ -340,7 +340,8 @@ function demoApi(body){
       cands.push({date,slots,near,minKm,isNear:minKm!==null&&minKm<=15,count:todays.length,staffOnDay:[...new Set(todays.map(p=>p.staff))],workers,staffLeft});
     }
     cands.sort((a,b)=>(b.isNear-a.isNear)||(a.isNear&&b.isNear?a.minKm-b.minKm:0)||(a.date<b.date?-1:1));
-    return {ok:true,holds:D.holds,center,points:D.points,cal:D.cal,staff:D.staff,candidates:cands,nearKm:15,today:D.day(0)};
+    const calPoints=[]; Object.keys(D.cal).forEach(dt=>D.cal[dt].forEach((x,i)=>{const cc=D.CC[['上田市','佐久市','大町市'][i%3]]||D.CC['上田市'];const city=/上田/.test(x.title)?'上田市':/佐久/.test(x.title)?'佐久市':'大町市';calPoints.push(Object.assign({date:dt,lat:D.CC[city][0]+0.01,lng:D.CC[city][1]-0.01,approx:true,loc:''},x));}));
+    return {ok:true,holds:D.holds,center,points:D.points,calPoints,cal:D.cal,staff:D.staff,candidates:cands,nearKm:15,today:D.day(0)};
   }
   if(body.action==='staff_book'){
     const id=body.holdId||('DEMO-N'+(D.seq++));
@@ -505,6 +506,17 @@ function pickupOf(p){
   const m=String(p.condition||'').match(/回収：(当日回収[^\n]*)/); if(m) return m[1];
   const t=String(p.memo||'').split('\n')[0]; return /回収/.test(t)?'回収あり':'';
 }
+function calPopupHtml(c){
+  const q=c.loc?('長野県'+String(c.loc).replace(/^長野県/,'')):'';
+  return `<div class="pinpop"><div style="font-weight:700;font-size:14px">${fmtDate(c.date)} ${fmtH(c.s)}〜${fmtH(c.e)}</div>
+    <div>担当：<b style="color:${c.color}">${esc(c.staff)}</b>　<span class="muted">📅 カレンダーに直接入れた予定</span></div>
+    <div>${esc(c.title)}</div>
+    ${c.loc?`<div>${esc(c.loc)}</div>`:''}${c.approx?'<div style="color:#888">（地名からおおよその場所に表示）</div>':''}
+    ${/回収/.test(c.title)?'<div style="color:#c0392b;font-weight:700">🚚 回収あり</div>':''}
+    ${q?`<div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Googleマップで開く</a></div>`:''}
+    ${staffDayHtml(c.date,c.staff,'')}
+    <button class="btn primary" data-pickday="${c.date}" data-staff="${esc(c.staff)}">この日で予約する</button></div>`;
+}
 function popupHtml(p){
   const dayCount=DATA.points.filter(x=>x.date===p.date&&x.staff===p.staff&&!x.tentative).length;
   const gmap='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('長野県'+p.city+p.address);
@@ -525,6 +537,10 @@ function drawPins(){
   mapClear();
   const pts=spread(DATA.points);
   pts.forEach(p=>mapAddPin(p, S.date && p.date!==S.date, ()=>popupHtml(p)));
+  // カレンダーに直接入れた予定（回収など）もピンに（予約一覧の予定と重なるものは除く）
+  const evIds=new Set(DATA.points.map(p=>String(p.evId||'').replace(/@google\.com$/,'')).filter(Boolean));
+  const cps=spread((DATA.calPoints||[]).filter(c=>!evIds.has(String(c.id).replace(/@google\.com$/,''))).map(c=>Object.assign({},c,{start:Math.floor(c.s),color:((DATA.staff.find(x=>x.name===c.staff)||{}).color||'#888'),tentative:false,name:c.title})));
+  cps.forEach(c=>mapAddPin(c, S.date && c.date!==S.date, ()=>calPopupHtml(c)));
   mapSetHome(DATA.center);
   let fit = S.date ? pts.filter(p=>p.date===S.date) : (DATA.center ? pts.filter(p=>Math.abs(p.lat-DATA.center.lat)<0.35 && Math.abs(p.lng-DATA.center.lng)<0.45) : pts);
   if(DATA.center) fit=fit.concat([DATA.center]);

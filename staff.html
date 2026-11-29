@@ -500,6 +500,11 @@ function staffDayHtml(date,name,curId){
   const list=staffDayPlan(date,name,curId);
   return `<div class="dayplan"><b>この日の${esc(name)}さんの予定</b>`+list.map(x=>`<div class="${x.cur?'cur':''}${x.cal?' cal':''}">${esc(x.label)}　${x.text}${x.cur?'（このピン）':''}</div>`).join('')+'</div>';
 }
+// 回収があるときだけ出す（電話受付シートの「当日回収必須／希望」、カレンダー取込の予定名に「回収」）
+function pickupOf(p){
+  const m=String(p.condition||'').match(/回収：(当日回収[^\n]*)/); if(m) return m[1];
+  const t=String(p.memo||'').split('\n')[0]; return /回収/.test(t)?'回収あり':'';
+}
 function popupHtml(p){
   const dayCount=DATA.points.filter(x=>x.date===p.date&&x.staff===p.staff&&!x.tentative).length;
   const gmap='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('長野県'+p.city+p.address);
@@ -509,8 +514,7 @@ function popupHtml(p){
     <div>${esc(p.city)} ${esc(p.address)}${p.approx?'<span style="color:#888">（市町村の中心に表示）</span>':''}</div>
     <div>${esc(p.requestType)}：${esc(p.items)}</div>
     ${p.detail?`<div style="color:#555;white-space:pre-wrap">${esc(p.detail)}</div>`:''}
-    ${p.condition?`<div style="color:#555;white-space:pre-wrap">${esc(p.condition)}</div>`:''}
-    ${p.memo?`<div style="color:#8a5a00">メモ：${esc(p.memo)}</div>`:''}
+    ${pickupOf(p)?`<div style="color:#c0392b;font-weight:700">🚚 ${esc(pickupOf(p))}</div>`:''}
     <div><a href="${gmap}" target="_blank" rel="noopener">Googleマップで開く</a></div>
     ${p.tentative?'':staffDayHtml(p.date,p.staff,p.id)+(p.staff2?staffDayHtml(p.date,p.staff2,p.id):'')}
     <button class="btn primary" data-pickday="${p.date}" data-staff="${esc(p.staff)}">この日で予約する</button></div>`;

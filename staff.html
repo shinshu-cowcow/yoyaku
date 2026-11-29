@@ -68,6 +68,9 @@
   .cd{border:1px solid var(--line);border-radius:7px;padding:3px 0;min-height:46px;cursor:pointer;background:#fff}
   .cd span{display:block;font-size:14px;font-weight:700}
   .cd small{display:block;font-size:11px;color:var(--ok);line-height:1.2}
+  .cd small.sl{color:#333;font-size:11px;white-space:nowrap}
+  .cd small.sl b{font-weight:700;margin-right:1px}
+  .cd small.sl.zero{color:#aaa}
   .cd.sun span{color:var(--ng)} .cd.sat span{color:#1e6fd9}
   .cd.off{background:#f2f2f2;cursor:not-allowed}
   .cd.off span,.cd.off small{color:#bbb}
@@ -84,6 +87,9 @@
   .cd.maybe{background:#fff8d6;border-color:#d4a017}
   .cd.maybe small{color:#7a5a00;font-weight:700}
   .warnbox{background:#fff8d6;border:1px solid #d4a017;border-radius:8px;padding:8px;margin-top:8px;font-size:14px;color:#5c4300}
+  .dayplan{margin-top:6px;padding:6px;background:#f6f8fa;border-radius:6px;font-size:13px;line-height:1.6}
+  .dayplan .cur{font-weight:700}
+  .dayplan .cal{color:#7a5a00}
   .dayinfo{font-size:13px;background:#f6f8fa;border-radius:8px;padding:8px;margin-top:8px;line-height:1.6}
   .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.06);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:1000}
   .bar .in{max-width:1400px;margin:0 auto;display:flex;gap:10px;align-items:center}
@@ -286,17 +292,22 @@ const DEMO = /[?&]demo=1/.test(location.search);
 const DEMO_DB = (()=>{
   if(!DEMO) return null;
   const CC={'長野市':[36.6486,138.1948],'松本市':[36.2380,137.9720],'上田市':[36.4022,138.2491],'安曇野市':[36.3044,137.9058],'塩尻市':[36.1153,137.9535],'佐久市':[36.2489,138.4769],'千曲市':[36.5339,138.1199],'須坂市':[36.6510,138.3071],'小諸市':[36.3277,138.4258],'東御市':[36.3594,138.3302],'大町市':[36.5030,137.8513],'中野市':[36.7420,138.3700],'飯山市':[36.8513,138.3653],'山形村':[36.1667,137.8794],'池田町':[36.4215,137.8743],'軽井沢町':[36.3486,138.5971],'坂城町':[36.4614,138.1804]};
-  const staff=[{name:'清水',color:'#3F51B5'},{name:'白澤',color:'#039BE5'},{name:'土屋',color:'#8E24AA'},{name:'畠山',color:'#F6BF26'},{name:'斎藤',color:'#F4511E'}];
+  const staff=[{name:'清水',color:'#3F51B5'},{name:'白澤',color:'#039BE5'},{name:'畠山',color:'#F6BF26'},{name:'斎藤',color:'#F4511E'}];
   const col=n=>(staff.find(s=>s.name===n)||{}).color||'#888';
   const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const day=i=>{const d=new Date();d.setDate(d.getDate()+i);return ymd(d);};
   const jit=(c,k)=>[c[0]+((k*37)%17-8)/1000*3,c[1]+((k*53)%19-9)/1000*3];
-  const sample=[[2,'清水','松本市',10,'冷蔵庫、洗濯機'],[2,'清水','安曇野市',14,'カメラ'],[2,'白澤','長野市',9,'貴金属・時計'],[3,'白澤','塩尻市',13,'遺品整理'],[3,'土屋','上田市',10,'工具、除雪機'],[4,'清水','山形村',11,'家具'],[5,'土屋','佐久市',9,'オーディオ'],[5,'白澤','千曲市',15,'テレビ'],[6,'清水','松本市',13,'骨董品'],[8,'土屋','小諸市',10,'ゲーム'],[9,'白澤','松本市',9,'エアコン'],[9,'白澤','池田町',13,'冷蔵庫'],[11,'清水','須坂市',12,'刀剣'],[12,'土屋','東御市',14,'その他家電']];
+  const sample=[[2,'清水','松本市',10,'冷蔵庫、洗濯機'],[2,'清水','安曇野市',14,'カメラ'],[2,'白澤','長野市',9,'貴金属・時計'],[3,'白澤','塩尻市',13,'遺品整理'],[3,'白澤','上田市',10,'工具、除雪機'],[4,'清水','山形村',11,'家具'],[5,'清水','佐久市',9,'オーディオ'],[5,'白澤','千曲市',15,'テレビ'],[6,'清水','松本市',13,'骨董品'],[8,'白澤','小諸市',10,'ゲーム'],[9,'白澤','松本市',9,'エアコン'],[9,'白澤','池田町',13,'冷蔵庫'],[11,'清水','須坂市',12,'刀剣'],[12,'清水','東御市',14,'その他家電']];
   const names=['青木','石井','上野','江口','大西','加藤','木村','工藤','小林','佐藤','島田','杉山','田中','中村'];
   const points=sample.map((s,k)=>{const c=jit(CC[s[2]],k);return {id:'DEMO-'+(k+1),date:day(s[0]),slot:`${s[3]}:00〜${s[3]+3}:00`,start:s[3],tentative:false,staff:s[1],color:col(s[1]),
     name:'（練習）'+names[k],tel:'000-0000-0000',city:s[2],address:'練習用の住所',building:'',requestType:'売りたいものがある',items:s[4],detail:'',condition:'',large:'',memo:'練習モードの架空データです',lat:c[0],lng:c[1],approx:false};});
   points.push({id:'DEMO-T',date:day(4),slot:'16:00〜19:00',start:16,tentative:true,staff:'',color:'#9e9e9e',name:'（練習）未対応の申込',tel:'000',city:'松本市',address:'',building:'',requestType:'その他',items:'カメラ',detail:'',condition:'',large:'',memo:'',lat:36.25,lng:137.99,approx:true});
-  return {CC,staff,points,holds:[],seq:1,day};
+  // 練習用：カレンダーにだけ入っている予定（地図のピンにはならない）
+  const cal={};
+  cal[day(2)]=[{staff:'清水',s:16,e:18,title:'（練習）上田 小川さん 回収',id:'DEMO-C1'}];
+  cal[day(3)]=[{staff:'白澤',s:16,e:19,title:'（練習）佐久 引取対応',id:'DEMO-C2'}];
+  cal[day(9)]=[{staff:'白澤',s:16,e:18,title:'（練習）大町 下見',id:'DEMO-C3'}];
+  return {CC,staff,points,cal,holds:[],seq:1,day};
 })();
 function demoDist(a,b){const R=6371,r=x=>x*Math.PI/180;const dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function demoApi(body){
@@ -312,10 +323,12 @@ function demoApi(body){
       const slots=[9,10,11,12,13,14,15,16].map(h=>{const u=todays.filter(p=>p.start===h).reduce((n,p)=>n+(p.staff2?2:1),0);return {start:h,label:`${h}:00〜${h+3}:00`,available:u<2,free:Math.max(0,2-u)};});
       const near=center?todays.map(p=>({id:p.id,staff:p.staff,color:p.color,city:p.city,slot:p.slot,start:p.start,km:Math.round(demoDist(center,p)*10)/10})).sort((a,b)=>a.km-b.km):[];
       const minKm=near.length?near[0].km:null;
-      cands.push({date,slots,near,minKm,isNear:minKm!==null&&minKm<=15,count:todays.length,staffOnDay:[...new Set(todays.map(p=>p.staff))]});
+      const workers=['清水','白澤'], staffLeft={};
+      workers.forEach(n=>{staffLeft[n]=[9,10,11,12,13,14,15,16].filter(h=>!todays.some(p=>p.staff===n&&p.start===h)&&!((D.cal[date]||[]).some(x=>x.staff===n&&x.s<h+3&&x.e>h))).length;});
+      cands.push({date,slots,near,minKm,isNear:minKm!==null&&minKm<=15,count:todays.length,staffOnDay:[...new Set(todays.map(p=>p.staff))],workers,staffLeft});
     }
     cands.sort((a,b)=>(b.isNear-a.isNear)||(a.isNear&&b.isNear?a.minKm-b.minKm:0)||(a.date<b.date?-1:1));
-    return {ok:true,holds:D.holds,center,points:D.points,staff:D.staff,candidates:cands,nearKm:15,today:D.day(0)};
+    return {ok:true,holds:D.holds,center,points:D.points,cal:D.cal,staff:D.staff,candidates:cands,nearKm:15,today:D.day(0)};
   }
   if(body.action==='staff_book'){
     const id=body.holdId||('DEMO-N'+(D.seq++));
@@ -461,6 +474,19 @@ function spread(points){
   return points.map(p=>{const k=p.lat.toFixed(3)+','+p.lng.toFixed(3);const n=seen[k]=(seen[k]||0)+1;
     if(n===1) return p; const a=n*1.3; return Object.assign({},p,{lat:p.lat+0.004*Math.cos(a)*Math.ceil(n/6),lng:p.lng+0.005*Math.sin(a)*Math.ceil(n/6)});});
 }
+// その日のその人の予定（予約一覧の予定＋カレンダーにだけ入っている予定）を時間順に
+function fmtH(x){const h=Math.floor(x),m=Math.round((x-h)*60);return h+':'+String(m).padStart(2,'0');}
+function calOnly(date){const ids=new Set(DATA.points.map(p=>p.evId).filter(Boolean));return ((DATA.cal||{})[date]||[]).filter(c=>!ids.has(c.id));}
+function staffDayPlan(date,name,curId){
+  const a=DATA.points.filter(p=>p.date===date&&!p.tentative&&(p.staff===name||p.staff2===name)).map(p=>({s:p.start==null?0:p.start,label:p.slot,text:esc(p.city)+' '+esc(p.name)+' 様',cur:p.id===curId}));
+  const b=calOnly(date).filter(c=>c.staff===name).map(c=>({s:c.s,label:fmtH(c.s)+'〜'+fmtH(c.e),text:'📅 '+esc(c.title),cal:true}));
+  return a.concat(b).sort((x,y)=>x.s-y.s);
+}
+function staffDayHtml(date,name,curId){
+  if(!name) return '';
+  const list=staffDayPlan(date,name,curId);
+  return `<div class="dayplan"><b>この日の${esc(name)}さんの予定</b>`+list.map(x=>`<div class="${x.cur?'cur':''}${x.cal?' cal':''}">${esc(x.label)}　${x.text}${x.cur?'（このピン）':''}</div>`).join('')+'</div>';
+}
 function popupHtml(p){
   const dayCount=DATA.points.filter(x=>x.date===p.date&&x.staff===p.staff&&!x.tentative).length;
   const gmap='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('長野県'+p.city+p.address);
@@ -473,6 +499,7 @@ function popupHtml(p){
     ${p.condition?`<div style="color:#555;white-space:pre-wrap">${esc(p.condition)}</div>`:''}
     ${p.memo?`<div style="color:#8a5a00">メモ：${esc(p.memo)}</div>`:''}
     <div><a href="${gmap}" target="_blank" rel="noopener">Googleマップで開く</a></div>
+    ${p.tentative?'':staffDayHtml(p.date,p.staff,p.id)+(p.staff2?staffDayHtml(p.date,p.staff2,p.id):'')}
     <button class="btn primary" data-pickday="${p.date}" data-staff="${esc(p.staff)}">この日で予約する</button></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pickday]'); if(!b) return; pickDate(b.dataset.pickday,b.dataset.staff); if(MAP.kind==='l')MAP.m.closePopup(); else if(MAP.popup)MAP.popup.close(); if(window.innerWidth<1000) showPane('paneDate');});
@@ -544,11 +571,12 @@ function drawDate(){
       const wc=w===0?' sun':w===6?' sat':'';
       if(!c){ cells+=`<div class="cd off${wc}"><span>${d}</span><small>－</small></div>`; continue; }
       const free=c.slots.filter(s=>s.available).length; const mb=!free&&c.slots.some(s=>s.maybe);
-      cells+=`<div class="cd${wc}${c.isNear&&free?' near':''}${mb?' maybe':''}${S.date===ymd?' sel':''}" data-d="${ymd}"><span>${d}</span><small>${mb?'△要確認':(c.isNear?'◎':'')+'空'+free}${c.count?'・'+c.count+'件':''}</small></div>`;
+      const sl=c.staffLeft&&c.workers ? c.workers.map(n=>{const k=c.staffLeft[n]||0;const col=(DATA.staff.find(x=>x.name===n)||{}).color||'#555';return `<small class="sl${k?'':' zero'}"><b style="color:${k?col:'#aaa'}">${esc(n)}</b>${k}</small>`;}).join('') : '';
+      cells+=`<div class="cd${wc}${c.isNear&&free?' near':''}${mb?' maybe':''}${S.date===ymd?' sel':''}" data-d="${ymd}"><span>${d}</span><small>${mb?'△要確認':(c.isNear?'◎':'')+(sl?'':'空'+free)}${c.count?(mb||c.isNear||!sl?'・':'')+c.count+'件':''}</small>${sl}</div>`;
     }
     $('cal').innerHTML=`<div class="mhd"><button type="button" data-m="-1"${mi<=0?' disabled':''}>◀</button><b>${y}年${m}月</b><button type="button" data-m="1"${mi>=months.length-1?' disabled':''}>▶</button></div>
       <div class="wk">${WD.map(x=>`<div>${x}</div>`).join('')}</div><div class="days">${cells}</div>
-      <div class="muted" style="margin-top:4px">「空3」＝空いている時間枠の数、「2件」＝その日の予定の数、「△要確認」＝査定員欄にない人が出られれば受けられる日</div>`;
+      <div class="muted" style="margin-top:4px">「清水3」＝その日の査定員と残りの時間枠の数（休みの人は出ません）、「2件」＝その日の予定の数、「△要確認」＝査定員欄にない人が出られれば受けられる日</div>`;
     $('cal').dataset.months=months.join(',');
   }
   const c=S.date&&cand(S.date);
@@ -562,13 +590,17 @@ function drawDate(){
   const staffLine=(c.workers?'<b>この日の査定員</b>：'+(c.workers.length?c.workers.map(esc).join('・'):'なし')+(c.off&&c.off.length?'　<span style="color:#c0392b">休み：'+c.off.map(esc).join('・')+'</span>':'')+(c.extras&&c.extras.length?'　<span style="color:#7a5a00">要確認：'+c.extras.map(esc).join('・')+'</span>':'')+'<br>':'');
   $('maybeWarn').innerHTML = selSlot&&!selSlot.available&&selSlot.maybe ? `△ 要確認の時間枠です。査定員欄に名前のない <b>${(selSlot.maybeBy||[]).map(esc).join('・')}</b> さんが出られるか確認してから登録してください。` : '';
   $('maybeWarn').classList.toggle('hidden',!$('maybeWarn').innerHTML);
-  const todays=DATA.points.filter(p=>p.date===S.date).sort((a,b)=>(a.start||0)-(b.start||0));
-  $('dayInfo').innerHTML = staffLine + (todays.length ? '<b>この日の予定</b><br>'+todays.map(p=>{
+  const scol=n=>((DATA.staff.find(x=>x.name===n)||{}).color||'#555');
+  const todays=DATA.points.filter(p=>p.date===S.date).map(p=>{
       const km=DATA.center?Math.round(dist(DATA.center,p)*10)/10:null;
-      return `${esc(p.slot)}　<span style="color:${p.color};font-weight:700">${esc(p.staff||'未定')}${p.staff2?'・'+esc(p.staff2):''}</span>　${esc(p.city)}${km!=null?`（${km}km）`:''}${p.tentative?'　<span class="muted">仮</span>':''}`;}).join('<br>')
+      return {s:p.start||0,h:`${esc(p.slot)}　<span style="color:${p.color};font-weight:700">${esc(p.staff||'未定')}${p.staff2?'・'+esc(p.staff2):''}</span>　${esc(p.city)}${km!=null?`（${km}km）`:''}${p.tentative?'　<span class="muted">仮</span>':''}`};})
+    .concat(calOnly(S.date).map(c=>({s:c.s,h:`${fmtH(c.s)}〜${fmtH(c.e)}　<span style="color:${scol(c.staff)};font-weight:700">${esc(c.staff)}</span>　📅 ${esc(c.title)}`})))
+    .sort((a,b)=>a.s-b.s);
+  $('dayInfo').innerHTML = staffLine + (todays.length ? '<b>この日の予定</b>（📅＝カレンダーだけに入っている予定）<br>'+todays.map(x=>x.h).join('<br>')
     : 'この日はまだ予定がありません');
   const rec=$('fStaff').dataset.v || (c.near[0]&&c.near[0].staff) || '';
-  const busyAt=DATA.points.filter(p=>p.date===S.date&&!p.tentative&&p.start===S.start).map(p=>p.staff);
+  const busyAt=DATA.points.filter(p=>p.date===S.date&&!p.tentative&&p.start===S.start).map(p=>p.staff)
+    .concat(S.start==null?[]:calOnly(S.date).filter(x=>x.s<S.start+3&&x.e>S.start).map(x=>x.staff));
   $('fStaff').innerHTML='<option value="">選んでください</option>'+DATA.staff.map(s=>`<option value="${esc(s.name)}"${s.name===rec?' selected':''}>${esc(s.name)}${busyAt.includes(s.name)?'（この枠に予定あり）':''}${c.staffOnDay.includes(s.name)?'（この日出張あり）':''}</option>`).join('');
   $('staffNote').textContent = (c.near[0]&&c.near[0].staff) ? `おすすめ：${c.near[0].staff}（この日いちばん近くへ行く担当者）` : '';
   $('staff2Row').classList.toggle('hidden',!n2);

@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>電話受付シート｜出張買取</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="staff.webmanifest">
+<meta name="apple-mobile-web-app-title" content="電話受付">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f5f8b">
 <style>
   :root{--main:#1f5f8b;--accent:#e8743b;--bg:#f4f6f8;--card:#fff;--text:#222;--sub:#666;--line:#dde2e7;--ok:#2e8b57;--ng:#c0392b;--near:#e07800}
   *{box-sizing:border-box}
@@ -84,6 +90,8 @@
   .slots button:disabled{color:#bbb;background:#f3f3f3;text-decoration:line-through;cursor:not-allowed}
   .slots button.busy{text-decoration:none;color:#555;background:#eef1f4}
   .slots button.busy small{color:#1f5f8b;font-weight:700}
+  .slots button.busy.on{background:var(--main);color:#fff}
+  .slots button.busy.on small{color:#fff}
   .slots button.blk{color:#c0392b;background:#fdecea;border-color:#e6a49c;text-decoration:none}
   .slots.blockmode button{border-style:dashed}
   .slotw{position:relative;display:flex}
@@ -208,7 +216,7 @@
   <div class="card">
     <h2>場所</h2>
     <div class="two">
-      <div class="row" style="margin-top:0"><label for="fCity">市町村<span class="req">必須</span></label><input id="fCityQ" list="cityList" placeholder="ここに市町村名を入力（例：松本、安曇野）" autocomplete="off" style="margin-bottom:6px"><datalist id="cityList"></datalist><select id="fCity"></select></div>
+      <div class="row" style="margin-top:0"><label for="fCity">市町村<span class="req">必須</span></label><input id="fCityQ" list="cityList" placeholder="市町村名を入力（例：松本、飯田）。一覧にない所はそのまま書く" autocomplete="off" style="margin-bottom:6px"><datalist id="cityList"></datalist><select id="fCity"></select></div>
       <div class="row" style="margin-top:0"><label for="fAddr">住所（番地まで入れると正確）</label><input id="fAddr" placeholder="例）中央1-2-3"></div>
 <input id="fApt" type="hidden">
     </div>
@@ -286,6 +294,7 @@ const CONFIG = {
 const AREAS = {
   '北信': ['長野市','須坂市','中野市','飯山市','千曲市','坂城町','小布施町','高山村','山ノ内町','木島平村','野沢温泉村','信濃町','小川村','飯綱町','栄村'],
   '東信': ['上田市','小諸市','佐久市','東御市','小海町','佐久穂町','川上村','南牧村','南相木村','北相木村','軽井沢町','御代田町','立科町','長和町','青木村'],
+  '南信': ['伊那市','駒ヶ根市','飯田市','諏訪市','岡谷市','茅野市','下諏訪町','富士見町','原村','辰野町','箕輪町','南箕輪村','飯島町','中川村','宮田村','松川町','高森町','阿南町','阿智村','平谷村','根羽村','下條村','売木村','天龍村','泰阜村','喬木村','豊丘村','大鹿村'],
   '中信': ['松本市','塩尻市','安曇野市','大町市','麻績村','生坂村','山形村','朝日村','筑北村','池田町','松川村','白馬村','小谷村','木曽町','上松町','南木曽町','木祖村','王滝村','大桑村'],
 };
 const CATS=['冷蔵庫','洗濯機','テレビ','エアコン'];
@@ -360,7 +369,7 @@ function demoApi(body){
 }
 
 const S={pref:'電話で伝えた',purpose:[],cats:[],appl:{},due:'',pick:'',crew:'',house:'',elev:'',maiso:false,date:'',start:null,month:'',holdId:''};
-const FIELDS=['fMedia','fMediaText','fApt','fFixH','fCall','fOther','fName','fKana','fTel','fEmail','fItems','fState','fDueDate','fLarge','fBuilding','fRequest','fMemo','fAircon','fAddr','fCity','fFloor'];
+const FIELDS=['fCityQ','fMedia','fMediaText','fApt','fFixH','fCall','fOther','fName','fKana','fTel','fEmail','fItems','fState','fDueDate','fLarge','fBuilding','fRequest','fMemo','fAircon','fAddr','fCity','fFloor'];
 
 async function api(body){
   if(DEMO) return JSON.parse(JSON.stringify(demoApi(body)));
@@ -522,7 +531,7 @@ function calPopupHtml(c){
 }
 function popupHtml(p){
   const dayCount=DATA.points.filter(x=>x.date===p.date&&x.staff===p.staff&&!x.tentative).length;
-  const gmap='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('長野県'+p.city+p.address);
+  const gmap='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((/^..{0,2}[都道府県]/.test(p.city)?'':'長野県')+p.city+p.address);
   return `<div class="pinpop"><div style="font-weight:700;font-size:14px">${fmtDate(p.date)} ${esc(p.slot)}</div>
     <div>${p.tentative?'<span style="color:#888">仮（未対応・第1希望）</span>':'担当：<b style="color:'+p.color+'">'+esc(p.staff||'未定')+'</b>'+(p.staff2?'・'+esc(p.staff2)+'（2人）':'')+(dayCount>1?`（この日 ${dayCount}件）`:'')}</div>
     <div>${esc(p.name)} 様</div>
@@ -560,19 +569,27 @@ let loadSeq=0;
 async function load(){
   const my=++loadSeq;
   try{
-    const r=await api({action:'staff_data',city:$('fCity').value,address:$('fAddr').value.trim()});
+    const r=await api({action:'staff_data',city:cityVal(),address:$('fAddr').value.trim()});
     if(my!==loadSeq) return;
     if(!r.ok){ if(r.error==='bad_code'||r.error==='no_passcode'){store.del('cowcow_staff_code');location.reload();return;} throw new Error(r.message||r.error); }
     DATA=r;
     $('holdCount').textContent=(r.holds||[]).length;
     { const cur=$('fRecv').value||store.get('cowcow_receiver')||''; const rl=[...new Set(RECEIVERS.concat(r.staff.map(s=>s.name)))]; $('fRecv').innerHTML='<option value="">選んでください</option>'+rl.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')+'<option'+(cur==='その他'?' selected':'')+'>その他</option>'; }
-    if($('fCity').value && !r.center) toast('場所が見つかりませんでした。住所を見直してください');
+    if(cityVal() && !r.center) toast('場所が見つかりませんでした。住所を見直してください');
     if(S.date && !cand(S.date)){ toast(fmtDate(S.date)+' は空きがなくなりました'); S.date=''; S.start=null; }
     drawLegend(); drawPins(); drawDate(); refresh();
   }catch(e){ toast('読み込めませんでした：'+e.message); }
 }
 $('reloadBtn').onclick=load;
 $('fCity').onchange=()=>{load();refresh();};
+// 市町村：一覧から選んだもの。一覧にない（県外など）ときは、入力欄に書いたものをそのまま使う
+function cityVal(){
+  const sel=$('fCity').value; if(sel) return sel;
+  const q=$('fCityQ').value.trim().replace(/^長野県/,''); if(!q) return '';
+  const ALL=[].concat(...Object.values(AREAS)); const k=q.replace(/[市町村]$/,'');
+  return ALL.some(c=>c.indexOf(k)>=0) ? '' : q;
+}
+$('fCityQ').addEventListener('change',()=>{ if(!$('fCity').value){ load(); refresh(); } });
 $('fAddr').addEventListener('change',load);
 $('fAddr').addEventListener('keydown',e=>{if(e.key==='Enter')load();});
 
@@ -630,15 +647,15 @@ function drawDate(){
   $('staff2Row').classList.toggle('hidden',!n2);
   if(n2){ const cur2=$('fStaff2').dataset.v||'';
     $('fStaff2').innerHTML='<option value="">選んでください</option>'+order.map(n=>`<option value="${esc(n)}"${n===cur2?' selected':''}>${optLabel(n)}</option>`).join(''); }
-  if(S.start!=null){ const cs=c.slots.find(x=>x.start===S.start); const st=cs&&slotState(c,cs); if(!st||(!st.ok&&!st.mb)) S.start=null; }
+  if(S.start!=null){ const cs=c.slots.find(x=>x.start===S.start); const st=cs&&slotState(c,cs); if(!st||(!st.ok&&!st.mb&&!st.stack)) S.start=null; }
   const who=$('fStaff').dataset.v||$('fStaff').value||'';
   $('blockNote').textContent = who ? `時間枠の右上の「×」で、${who}さんだけその枠を止められます（担当者を「選んでください」にすると枠ごと）。` : '時間枠の右上の「×」で、その枠を止められます（担当者を選ぶとその人だけ止められます）。';
   $('slots').innerHTML=c.slots.map(s=>{const st=slotState(c,s);const ok=st.ok,mb=st.mb;const bkAll=!!s.blocked;const bkMe=!!who&&(s.blockedBy||[]).includes(who);const bk=bkAll||bkMe;const wt=!bk&&who&&s.what&&s.what[who]?s.what[who]:'';
-    return `<div class="slotw"><button type="button" class="main ${S.start===s.start?'on':''}${mb?' maybe':''}${bk?' blk':''}${wt?' busy':''}" data-s="${s.start}" ${ok||mb?'':'disabled'}>${esc(s.label)}${bk?`<br><small>×（${bkAll?'枠ごと止め':esc(who)+'止め'}）</small>`:wt?`<br><small>${esc(wt)}</small>`:mb?'<br><small>△要確認</small>':''}</button><button type="button" class="xbtn${bk?' on':''}" data-x="${s.start}" data-on="${bk?0:1}" data-who="${bkAll?'':esc(who)}" data-label="${esc(s.label)}">${bk?'戻す':'×'}</button></div>`;}).join('');
+    return `<div class="slotw"><button type="button" class="main ${S.start===s.start?'on':''}${mb?' maybe':''}${bk?' blk':''}${wt?' busy':''}" data-s="${s.start}" ${ok||mb||st.stack?'':'disabled'}>${esc(s.label)}${bk?`<br><small>×（${bkAll?'枠ごと止め':esc(who)+'止め'}）</small>`:wt?`<br><small>${esc(wt)}</small>`:mb?'<br><small>△要確認</small>':''}</button><button type="button" class="xbtn${bk?' on':''}" data-x="${s.start}" data-on="${bk?0:1}" data-who="${bkAll?'':esc(who)}" data-label="${esc(s.label)}">${bk?'戻す':'×'}</button></div>`;}).join('');
   const selSlot=S.start!=null&&c.slots.find(s=>s.start===S.start);
   const staffLine=(c.workers?'<b>この日の査定員</b>：'+(c.workers.length?c.workers.map(esc).join('・'):'なし')+(c.off&&c.off.length?'　<span style="color:#c0392b">休み：'+c.off.map(esc).join('・')+'</span>':'')+(c.extras&&c.extras.length?'　<span style="color:#7a5a00">要確認：'+c.extras.map(esc).join('・')+'</span>':'')+'<br>':'');
   const selSt=selSlot?slotState(c,selSlot):null;
-  $('maybeWarn').innerHTML = selSt&&selSt.mb ? `△ 要確認の時間枠です。この日の査定員欄に名前のない <b>${(selSt.who||[]).map(esc).join('・')}</b> さんが出られるか確認してから登録してください。` : '';
+  $('maybeWarn').innerHTML = selSt&&selSt.stack ? `2件目として入れる枠です。この枠には <b>${esc(stackInfo(selSlot))}</b> が入っています。` : selSt&&selSt.mb ? `△ 要確認の時間枠です。この日の査定員欄に名前のない <b>${(selSt.who||[]).map(esc).join('・')}</b> さんが出られるか確認してから登録してください。` : '';
   $('maybeWarn').classList.toggle('hidden',!$('maybeWarn').innerHTML);
   $('dayInfo').innerHTML = staffLine;
   $('dayInfo').classList.toggle('hidden',!staffLine);
@@ -649,7 +666,18 @@ function slotState(c,s){
   const st=($('fStaff').dataset.v||$('fStaff').value||''), st2=need2()?($('fStaff2').dataset.v||$('fStaff2').value||''):'';
   if(!st||!s.taken){ const n2=need2(); const ok=s.available&&(!n2||(s.free==null?1:s.free)>=2); return {ok,mb:!ok&&!n2&&!!s.maybe,who:s.maybeBy||[]}; }
   const ns=[st,st2].filter(Boolean), free=ns.every(n=>!s.taken.includes(n)), wk=ns.every(n=>(c.workers||[]).includes(n));
-  return {ok:free&&wk, mb:free&&!wk, who:ns.filter(n=>!(c.workers||[]).includes(n))};
+  // 予定が入っている枠でも、止め（×）でなければ「2件目」として選べる
+  const stack=!free&&ns.every(n=>!(s.blockedBy||[]).includes(n));
+  return {ok:free&&wk, mb:free&&!wk, stack, who:ns.filter(n=>!(c.workers||[]).includes(n))};
+}
+// 2件目のとき：同じ枠に入っている予定と、そこからの距離
+function stackInfo(s){
+  const who=$('fStaff').dataset.v||$('fStaff').value||'';
+  const w=(s.what&&s.what[who])||'予定';
+  const p=DATA.points.find(x=>x.date===S.date&&!x.tentative&&x.start===s.start&&(x.staff===who||x.staff2===who))
+    || (DATA.calPoints||[]).find(x=>x.date===S.date&&x.staff===who&&Math.max(Math.floor(x.s),9)===s.start);
+  const km=p&&DATA.center?Math.round(dist(DATA.center,p)*10)/10:null;
+  return w+(km!=null?`（ここから約${km}km）`:'');
 }
 function need2(){ return (S.pick==='当日回収必須'||S.pick==='当日回収希望') && S.crew==='2人必要'; }
 $('cal').onclick=e=>{
@@ -696,8 +724,8 @@ function buildPayload(){
   const cond=[S.purpose.length?'きっかけ：'+S.purpose.join('・'):'', due, pick].filter(Boolean).join('\n');
   const house = S.house==='アパート・マンション' ? ['アパート・マンション',v('fFloor'),S.maiso?'メゾネット':'',S.elev?'エレベーター'+S.elev:''].filter(Boolean).join('・') : S.house;
   const building=[house, v('fBuilding')].filter(Boolean).join('／');
-  return {action:'staff_book',confirmMaybe:!!(slot&&c&&slotState(c,slot).mb),date:S.date,start:S.start,slotLabel:slot?slot.label:'',staff:v('fStaff'),staff2:need2()?v('fStaff2'):'',name:v('fName')||toKata(v('fKana')),kana:toKata(v('fKana')),tel:v('fTel'),
-    city:v('fCity'),region:Object.keys(AREAS).find(r=>AREAS[r].includes(v('fCity')))||'',address:v('fAddr'),building,
+  return {action:'staff_book',confirmMaybe:!!(slot&&c&&slotState(c,slot).mb),stack:!!(slot&&c&&slotState(c,slot).stack),date:S.date,start:S.start,slotLabel:slot?slot.label:'',staff:v('fStaff'),staff2:need2()?v('fStaff2'):'',name:v('fName')||toKata(v('fKana')),kana:toKata(v('fKana')),tel:v('fTel'),
+    city:cityVal(),region:Object.keys(AREAS).find(r=>AREAS[r].includes(cityVal()))||'',address:v('fAddr'),building,
     requestType:requestType(),items:S.cats.concat(v('fOther')?[v('fOther')]:[]).join('、'),detail,condition:cond,large:v('fLarge'),request:v('fRequest'),
     contactPref:S.pref==='メールで送る'?'メール':'電話',email:v('fEmail'),memo:v('fMemo'),receiver:v('fRecv'),holdId:S.holdId||'',
     media:v('fMedia')==='__other'?v('fMediaText'):v('fMedia'),apt:v('fApt'),timeFix:v('fFixH'),callFirst:v('fCall')==='1'};
@@ -714,7 +742,8 @@ function refresh(){
 }
 $('submitBtn').onclick=async()=>{
   const p=buildPayload();
-  if(!(await ask(`${p.confirmMaybe?'【△要確認の枠】査定員に確認済みですか？\n':''}${fmtDate(p.date)} ${p.slotLabel}　担当：${p.staff}${p.staff2?'・'+p.staff2+'（2人）':''}\n${p.name} 様（${p.city}）\nこの内容で登録しますか？`,'登録する'))) return;
+  const cs=p.stack?cand(p.date).slots.find(x=>x.start===p.start):null;
+  if(!(await ask(`${p.stack?'【2件目】この枠には '+stackInfo(cs)+' が入っています。近くなので2件目として入れますか？\n':''}${p.confirmMaybe?'【△要確認の枠】査定員に確認済みですか？\n':''}${fmtDate(p.date)} ${p.slotLabel}　担当：${p.staff}${p.staff2?'・'+p.staff2+'（2人）':''}\n${p.name} 様（${p.city}）\nこの内容で登録しますか？`,'登録する'))) return;
   $('submitBtn').disabled=true; $('submitBtn').textContent='登録中…';
   try{
     const r=await api(p);
